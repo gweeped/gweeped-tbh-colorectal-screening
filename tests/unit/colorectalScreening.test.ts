@@ -113,9 +113,9 @@ describe('colorectalScreening service', () => {
       expect(trendSql).toContain("TO_CHAR(COALESCE(lh.report_date, lh.order_date), 'YYYY-MM')");
     });
 
-    it('MUST mask HN and exclude full name and CID in record queries', () => {
+    it('MUST mask HN as xx***xx and exclude full name and CID in record queries', () => {
       const recordsSql = buildScreeningRecordsQuery('postgresql');
-      expect(recordsSql).toContain("CONCAT('***', RIGHT(p.patient_hn, 4)) AS masked_hn");
+      expect(recordsSql).toContain("CONCAT(LEFT(TRIM(p.patient_hn), 2), '***', RIGHT(TRIM(p.patient_hn), 2))");
       expect(recordsSql).not.toMatch(/\bp\.cid\b/);
       expect(recordsSql).not.toMatch(/\bp\.fname\b/);
       expect(recordsSql).not.toMatch(/\bp\.lname\b/);
@@ -202,7 +202,7 @@ describe('colorectalScreening service', () => {
         if (sql.includes('AS masked_hn')) {
           return okResponse([
             {
-              masked_hn: '***1862',
+              masked_hn: '01***62',
               age: 57,
               sex: '2',
               village_name: 'ตาบาปอเย๊าะ',
@@ -241,7 +241,7 @@ describe('colorectalScreening service', () => {
       });
 
       expect(result.records[0]).toMatchObject({
-        maskedHn: '***1862',
+        maskedHn: '01***62',
         sex: 'หญิง',
         resultCategory: 'positive',
         z121DiagDate: '2026-11-19',

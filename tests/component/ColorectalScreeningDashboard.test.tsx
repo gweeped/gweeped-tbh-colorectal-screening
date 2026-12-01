@@ -24,6 +24,13 @@ vi.mock('@/contexts/BmsSessionContext', () => ({
   useBmsSessionContext: () => mockUseBmsSessionContext(),
 }));
 
+const mockDownloadCsv = vi.fn();
+const mockDownloadXlsx = vi.fn();
+vi.mock('@/utils/exportRecords', () => ({
+  downloadScreeningCsv: (...args: unknown[]) => mockDownloadCsv(...args),
+  downloadScreeningXlsx: (...args: unknown[]) => mockDownloadXlsx(...args),
+}));
+
 const mockFetchDashboard = vi.fn();
 vi.mock('@/services/colorectalScreening', async () => {
   const actual = await vi.importActual<typeof import('@/services/colorectalScreening')>(
@@ -83,7 +90,7 @@ const sampleData = {
   ],
   records: [
     {
-      maskedHn: '***1862',
+      maskedHn: '01***62',
       age: 57,
       sex: 'หญิง',
       villageName: 'ตาบาปอเย๊าะ',
@@ -156,7 +163,13 @@ describe('AppHeader & ColorectalScreeningDashboard', () => {
     expect(screen.getByText(/24 พ\.ย\. 2569/)).toBeInTheDocument();
     expect(screen.getByText(/23 พ\.ย\. 2569/)).toBeInTheDocument();
     expect(screen.getByText('หมู่ 1 ตาบาปอเย๊าะ')).toBeInTheDocument();
-    expect(screen.getByText('***1862')).toBeInTheDocument();
+    expect(screen.getByText('01***62')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'ดาวน์โหลด Excel' }));
+    expect(mockDownloadXlsx).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'ดาวน์โหลด CSV' }));
+    expect(mockDownloadCsv).toHaveBeenCalledTimes(1);
   });
 
   it('MUST show Thai error message and retry button when fetch fails', async () => {

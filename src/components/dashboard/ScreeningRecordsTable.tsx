@@ -4,7 +4,7 @@
 // =============================================================================
 
 import { useState, useMemo } from 'react';
-import { ShieldCheck, FileCheck2 } from 'lucide-react';
+import { ShieldCheck, FileCheck2, FileSpreadsheet, Download } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,15 +18,22 @@ import {
 } from '@/components/ui/table';
 import { formatDateBE } from '@/utils/dateUtils';
 import { formatNumberTH } from '@/services/colorectalScreening';
+import { downloadScreeningCsv, downloadScreeningXlsx } from '@/utils/exportRecords';
 import type { ScreeningRecordRow } from '@/types/colorectalScreening';
 
 interface ScreeningRecordsTableProps {
   records: ScreeningRecordRow[];
+  startDate?: string;
+  endDate?: string;
 }
 
 type RecordFilterMode = 'all' | 'positive' | 'negative' | 'z121';
 
-export function ScreeningRecordsTable({ records }: ScreeningRecordsTableProps) {
+export function ScreeningRecordsTable({
+  records,
+  startDate,
+  endDate,
+}: ScreeningRecordsTableProps) {
   const [filterMode, setFilterMode] = useState<RecordFilterMode>('all');
 
   const filteredRecords = useMemo(() => {
@@ -43,10 +50,15 @@ export function ScreeningRecordsTable({ records }: ScreeningRecordsTableProps) {
     }
   }, [records, filterMode]);
 
+  const exportFilename =
+    startDate && endDate
+      ? `colorectal-screening-${startDate}_to_${endDate}`
+      : 'colorectal-screening-records';
+
   return (
     <Card className="border-slate-200/80 bg-white shadow-sm">
       <CardHeader className="pb-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="flex items-center gap-2">
               <FileCheck2 className="h-5 w-5 text-indigo-600" />
@@ -57,29 +69,56 @@ export function ScreeningRecordsTable({ records }: ScreeningRecordsTableProps) {
             <CardDescription className="mt-1 flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
               <span>
-                แสดงข้อมูลแบบปกป้องส่วนบุคคล (ปิดบังเลข HN และไม่แสดงชื่อ-สกุล) ล่าสุดสูงสุด 100 รายการ
+                แสดงข้อมูลแบบปกป้องส่วนบุคคล (ปิดบังเลข HN รูปแบบ xx***xx และไม่แสดงชื่อ-สกุล) ล่าสุดสูงสุด 100 รายการ
               </span>
             </CardDescription>
           </div>
 
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="ตัวกรองรายการตรวจ">
-            {[
-              { id: 'all' as const, label: `ทั้งหมด (${formatNumberTH(records.length)})` },
-              { id: 'positive' as const, label: 'ผลบวก (น่ากังวล)' },
-              { id: 'negative' as const, label: 'ผลลบ (ปกติ)' },
-              { id: 'z121' as const, label: "มี Diag 'Z121'" },
-            ].map((btn) => (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="ตัวกรองรายการตรวจ">
+              {[
+                { id: 'all' as const, label: `ทั้งหมด (${formatNumberTH(records.length)})` },
+                { id: 'positive' as const, label: 'ผลบวก (น่ากังวล)' },
+                { id: 'negative' as const, label: 'ผลลบ (ปกติ)' },
+                { id: 'z121' as const, label: "มี Diag 'Z121'" },
+              ].map((btn) => (
+                <Button
+                  key={btn.id}
+                  type="button"
+                  size="sm"
+                  variant={filterMode === btn.id ? 'default' : 'outline'}
+                  onClick={() => setFilterMode(btn.id)}
+                  className="h-8 text-xs"
+                >
+                  {btn.label}
+                </Button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1.5 sm:border-l sm:border-slate-200 sm:pl-2">
               <Button
-                key={btn.id}
                 type="button"
                 size="sm"
-                variant={filterMode === btn.id ? 'default' : 'outline'}
-                onClick={() => setFilterMode(btn.id)}
-                className="h-8 text-xs"
+                variant="outline"
+                disabled={filteredRecords.length === 0}
+                onClick={() => downloadScreeningXlsx(filteredRecords, exportFilename)}
+                className="h-8 gap-1.5 border-emerald-200 bg-emerald-50/70 text-xs text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800"
               >
-                {btn.label}
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                <span>ดาวน์โหลด Excel</span>
               </Button>
-            ))}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={filteredRecords.length === 0}
+                onClick={() => downloadScreeningCsv(filteredRecords, exportFilename)}
+                className="h-8 gap-1.5 text-xs text-slate-700 hover:bg-slate-100"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>ดาวน์โหลด CSV</span>
+              </Button>
+            </div>
           </div>
         </div>
       </CardHeader>

@@ -310,7 +310,11 @@ export function buildScreeningRecordsQuery(dbType: DatabaseType): string {
   const ageExpr = queryBuilder.ageCalc(dbType, 'p.birthdate');
   return `
     SELECT
-      CONCAT('***', RIGHT(p.patient_hn, 4)) AS masked_hn,
+      CASE
+        WHEN LENGTH(TRIM(p.patient_hn)) >= 4
+        THEN CONCAT(LEFT(TRIM(p.patient_hn), 2), '***', RIGHT(TRIM(p.patient_hn), 2))
+        ELSE '***'
+      END AS masked_hn,
       ${ageExpr} AS age,
       p.sex AS sex,
       COALESCE(v.village_name, 'ไม่ระบุชุมชน') AS village_name,

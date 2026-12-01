@@ -151,7 +151,11 @@ export default function ColorectalScreeningDashboard() {
           <ScreeningKpiCards kpis={data.kpis} minAge={filter.minAge} maxAge={filter.maxAge} />
           <ScreeningCharts monthlyTrend={data.monthlyTrend} labSummary={data.labSummary} />
           <TopCommunitiesCard communities={data.topCommunities} />
-          <ScreeningRecordsTable records={data.records} />
+          <ScreeningRecordsTable
+            records={data.records}
+            startDate={filter.startDate}
+            endDate={filter.endDate}
+          />
         </div>
       )}
     </div>
